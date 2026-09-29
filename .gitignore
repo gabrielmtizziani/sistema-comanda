@@ -8,6 +8,7 @@
 backend/target/
 frontend/.next/
 frontend/node_modules/
+.git-backups/
 
 .DS_Store
 Thumbs.db

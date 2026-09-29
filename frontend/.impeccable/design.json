@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-22T16:00:00-03:00",
+  "title": "Design System: GoUp Comandas",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Roxo de Comando",
+        "canonical": "#7c3aed",
+        "tonalRamp": ["#2e1065", "#4c1d95", "#5b21b6", "#7c3aed", "#8b5cf6", "#a78bfa", "#ddd6fe", "#f5f3ff"]
+      },
+      "operational-ground": {
+        "role": "neutral",
+        "displayName": "Piso Operacional",
+        "canonical": "#f6f7fb",
+        "tonalRamp": ["#171821", "#30323d", "#505361", "#777b89", "#a5a8b3", "#d0d2da", "#e9eaf0", "#f6f7fb"]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Trilho Noturno",
+        "canonical": "#171321",
+        "tonalRamp": ["#100d17", "#171321", "#2d233f", "#4e425f", "#716a7d", "#a9a3b5", "#d7d2de", "#f4f1f7"]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Verde Aberta",
+        "canonical": "#15803d",
+        "tonalRamp": ["#052e16", "#14532d", "#166534", "#15803d", "#16a34a", "#4ade80", "#bbf7d0", "#f0fdf4"]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Âmbar de Atenção",
+        "canonical": "#b45309",
+        "tonalRamp": ["#451a03", "#78350f", "#92400e", "#b45309", "#d97706", "#f59e0b", "#fde68a", "#fffbeb"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display Operacional", "purpose": "Saudação e mensagem principal." },
+      "body": { "displayName": "Texto de Serviço", "purpose": "Instruções, contexto e leitura diária." },
+      "label": { "displayName": "Rótulo de Varredura", "purpose": "Campos, métricas e navegação auxiliar." }
+    },
+    "shadows": [
+      { "name": "ambient-low", "value": "0 1px 2px rgb(16 24 40 / 5%)", "purpose": "Separar painéis do piso operacional." },
+      { "name": "action-lift", "value": "0 6px 16px rgb(91 33 182 / 18%)", "purpose": "Destacar a ação primária." },
+      { "name": "shell-separation", "value": "8px 0 30px rgb(20 13 29 / 8%)", "purpose": "Separar a navegação fixa do conteúdo." }
+    ],
+    "motion": [
+      { "name": "state-fast", "value": "160ms ease", "purpose": "Hover, foco e pressão de controles." },
+      { "name": "panel-reveal", "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Abertura da sidebar móvel." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "640px" },
+      { "name": "stack", "value": "700px" },
+      { "name": "sidebar", "value": "1024px" },
+      { "name": "dashboard", "value": "1200px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação dominante do contexto.",
+      "html": "<button class=\"ds-btn-primary\">Nova comanda</button>",
+      "css": ".ds-btn-primary { min-height: 46px; border: 0; border-radius: 10px; padding: 0 16px; background: var(--primary, #7c3aed); color: #fff; font: 700 14px Geist, sans-serif; box-shadow: 0 6px 16px rgb(91 33 182 / 18%); transition: background 160ms ease, transform 160ms ease; } .ds-btn-primary:hover { background: var(--primary-dark, #5b21b6); transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 3px solid #c4b5fd; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo direto para autenticação e formulários operacionais.",
+      "html": "<input class=\"ds-input\" placeholder=\"Digite sua senha\">",
+      "css": ".ds-input { min-height: 48px; border: 1px solid #d0d5dd; border-radius: 8px; padding: 0 14px; background: #fff; color: #111827; font: 400 15px Geist, sans-serif; transition: border-color 160ms ease, box-shadow 160ms ease; } .ds-input:hover { border-color: #a8aeb9; } .ds-input:focus { border-color: #7c3aed; outline: none; box-shadow: 0 0 0 3px #ede9fe; }"
+    },
+    {
+      "name": "Active Navigation",
+      "kind": "nav",
+      "refersTo": "nav-active",
+      "description": "Item atual no trilho lateral.",
+      "html": "<a class=\"ds-nav-active\" href=\"#\">Dashboard</a>",
+      "css": ".ds-nav-active { display: flex; min-height: 44px; align-items: center; border-radius: 10px; padding: 0 12px; background: #2d233f; color: #fff; font: 600 14px Geist, sans-serif; text-decoration: none; } .ds-nav-active:hover { background: #392a50; } .ds-nav-active:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }"
+    },
+    {
+      "name": "Open Status",
+      "kind": "chip",
+      "refersTo": "status-open",
+      "description": "Estado positivo de uma comanda em operação.",
+      "html": "<span class=\"ds-status-open\">Aberta</span>",
+      "css": ".ds-status-open { display: inline-flex; border-radius: 999px; padding: 5px 8px; background: #dcfce7; color: #15803d; font: 750 10px Geist, sans-serif; letter-spacing: .035em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Operational Panel",
+      "kind": "card",
+      "refersTo": "surface-panel",
+      "description": "Contêiner padrão para listas e resumos.",
+      "html": "<section class=\"ds-panel\"><strong>Comandas recentes</strong><p>Atendimentos em andamento.</p></section>",
+      "css": ".ds-panel { border: 1px solid #e4e7ec; border-radius: 16px; padding: 22px; background: #fff; color: #111827; box-shadow: 0 1px 2px rgb(16 24 40 / 5%); font-family: Geist, sans-serif; } .ds-panel p { margin: 6px 0 0; color: #5f6b7a; font-size: 12px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Estação de Serviço",
+    "overview": "O sistema se comporta como um posto de atendimento bem organizado: controles previsíveis, leitura curta e sinais operacionais visíveis. A identidade aparece no trilho escuro, no roxo GoUp e nos estados sem disputar atenção com o trabalho.",
+    "keyCharacteristics": ["Campo claro com trilho operacional escuro.", "Uma ação roxa dominante por contexto.", "Estados semânticos diretos.", "Números tabulares e hierarquia compacta."],
+    "rules": [
+      { "name": "One Command", "body": "Cada contexto mostra uma ação roxa dominante; ações secundárias permanecem neutras.", "section": "colors" },
+      { "name": "Signal", "body": "Verde, âmbar e vermelho comunicam estado. Essas cores não decoram superfícies neutras.", "section": "colors" },
+      { "name": "Fast Scan", "body": "Valores usam numerais tabulares; rótulos permanecem menores e nunca competem com o dado.", "section": "typography" },
+      { "name": "Flat-at-Rest", "body": "Use borda ou sombra leve. Não combine borda forte com elevação pesada.", "section": "elevation" }
+    ],
+    "dos": ["Reserve roxo saturado para ação, seleção e progresso.", "Mantenha estados legíveis por texto e cor.", "Preserve 44px em todos os alvos de toque.", "Identifique dados simulados ou ainda não conectados à API."],
+    "donts": ["Não crie uma segunda linguagem de botão para outra feature.", "Não use pills como recipiente genérico.", "Não esconda ações operacionais essenciais no hover.", "Não reduza a sidebar móvel sem backdrop e botão de fechamento."]
+  }
+}

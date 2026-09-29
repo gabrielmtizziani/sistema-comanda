@@ -1,0 +1,43 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, ClipboardList, Plus, Search } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { money } from "@/features/catalog/catalog-api";
+import { operationsApi, statusLabel, tabNumber, type TabStatus } from "./operations-api";
+import styles from "./operations.module.css";
+
+export function TabsView({ initialTableFilter, initialNewTableId, initialNew = false }: { initialTableFilter: string; initialNewTableId: string; initialNew?: boolean }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<TabStatus | "ALL">(initialTableFilter ? "ALL" : "OPEN");
+  const [tableFilter, setTableFilter] = useState(initialTableFilter);
+  const [page, setPage] = useState(0);
+  const [formOpen, setFormOpen] = useState(Boolean(initialNewTableId) || initialNew);
+  const [customerId, setCustomerId] = useState("");
+  const [tableId, setTableId] = useState(initialNewTableId);
+  const [notes, setNotes] = useState("");
+  const params = new URLSearchParams({ page: String(page), size: "20" });
+  if (search.trim()) params.set("search", search.trim());
+  if (status !== "ALL") params.set("status", status);
+  if (tableFilter) params.set("tableId", tableFilter);
+  const tabs = useQuery({ queryKey: ["tabs", params.toString()], queryFn: () => operationsApi.tabs(params) });
+  const tables = useQuery({ queryKey: ["tables"], queryFn: operationsApi.tables });
+  const customers = useQuery({ queryKey: ["customers"], queryFn: operationsApi.customers });
+  const open = useMutation({
+    mutationFn: () => operationsApi.openTab({ customerId: customerId || null, tableId: tableId || null, notes: notes.trim() || null }),
+    onSuccess: (tab) => { queryClient.invalidateQueries({ queryKey: ["tabs"] }); queryClient.invalidateQueries({ queryKey: ["tables"] }); router.push(`/comandas/${tab.id}`); },
+  });
+
+  return <div className={styles.page}>
+    <header className={styles.heading}><div><h1>Comandas</h1><p>Acompanhe o atendimento e abra uma comanda em poucos passos.</p></div><button className={styles.primary} onClick={() => setFormOpen((value) => !value)}><Plus size={18} /> Nova comanda</button></header>
+    {formOpen && <form className={styles.panel} onSubmit={(event) => { event.preventDefault(); open.mutate(); }}><h2>Nova comanda</h2><div className={styles.fields}><label className={styles.field}><span>Mesa (opcional)</span><select value={tableId} onChange={(event) => setTableId(event.target.value)}><option value="">Balcão / sem mesa</option>{tables.data?.filter((table) => table.status === "FREE" || table.id === tableId).map((table) => <option key={table.id} value={table.id}>Mesa {table.number}{table.name ? ` · ${table.name}` : ""}</option>)}</select></label><label className={styles.field}><span>Cliente (opcional)</span><select value={customerId} onChange={(event) => setCustomerId(event.target.value)}><option value="">Sem cliente</option>{customers.data?.filter((customer) => customer.active).map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label><label className={`${styles.field} ${styles.full}`}><span>Observações</span><textarea rows={2} maxLength={1500} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Informações importantes para o atendimento" /></label></div>{open.isError && <p className={styles.error} role="alert">{open.error.message}</p>}<div className={styles.formActions}><button type="button" className={styles.secondary} onClick={() => setFormOpen(false)}>Cancelar</button><button className={styles.primary} disabled={open.isPending}>{open.isPending ? "Abrindo..." : "Abrir comanda"}</button></div></form>}
+    <div className={styles.toolbar}><label className={styles.search}><Search size={18} /><span className={styles.srOnly}>Buscar comanda</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Cliente, mesa ou número" /></label><label className={styles.field}><span>Status</span><select value={status} onChange={(event) => { setStatus(event.target.value as TabStatus | "ALL"); setPage(0); }}><option value="OPEN">Abertas</option><option value="WAITING_PAYMENT">Aguardando pagamento</option><option value="CLOSED">Fechadas</option><option value="CANCELLED">Canceladas</option><option value="ALL">Todas</option></select></label><label className={styles.field}><span>Mesa</span><select value={tableFilter} onChange={(event) => { setTableFilter(event.target.value); setPage(0); }}><option value="">Todas</option>{tables.data?.map((table) => <option key={table.id} value={table.id}>Mesa {table.number}</option>)}</select></label></div>
+    {tabs.isLoading && <p className={styles.feedback}>Carregando comandas...</p>}
+    {tabs.isError && <div className={styles.empty}><h2>Falha ao carregar comandas</h2><p>{tabs.error.message}</p><button className={styles.secondary} onClick={() => tabs.refetch()}>Tentar novamente</button></div>}
+    {tabs.data && (tabs.data.content.length ? <><div className={styles.tabList}>{tabs.data.content.map((tab) => <Link className={styles.tabRow} href={`/comandas/${tab.id}`} key={tab.id}><div><strong>Comanda {tabNumber(tab.number)}</strong><small>{tab.tableNumber ? `Mesa ${tab.tableNumber}` : "Balcão"} · {tab.customerName || "Sem cliente"}</small></div><span className={tab.status === "OPEN" ? styles.ok : tab.status === "WAITING_PAYMENT" ? styles.warning : styles.neutral}>{statusLabel[tab.status]}</span><span className={styles.tabTime}>{new Date(tab.openedAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</span><strong className={styles.amount}>{money(tab.total)}</strong><ArrowRight size={18} /></Link>)}</div><div className={styles.pagination}><span>{tabs.data.totalElements} comanda{tabs.data.totalElements === 1 ? "" : "s"}</span><div><button className={styles.secondary} disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Anterior</button><button className={styles.secondary} disabled={page + 1 >= tabs.data.totalPages} onClick={() => setPage((value) => value + 1)}>Próxima</button></div></div></> : <div className={styles.empty}><ClipboardList size={32} /><h2>Nenhuma comanda encontrada</h2><p>{search || status !== "OPEN" || tableFilter ? "Ajuste os filtros para encontrar outras comandas." : "Abra a primeira comanda para começar o atendimento."}</p></div>)}
+  </div>;
+}
