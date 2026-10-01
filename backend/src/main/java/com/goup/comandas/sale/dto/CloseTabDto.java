@@ -14,7 +14,7 @@ public final class CloseTabDto {
     public record Tender(@NotNull PaymentMethod method,
                          @NotNull @DecimalMin("0.01") @Digits(integer=13,fraction=2) BigDecimal amount,
                          @DecimalMin("0") @Digits(integer=13,fraction=2) BigDecimal receivedAmount) {}
-    public record Request(@NotNull List<@Valid Tender> payments) {}
+    public record Request(@NotNull @Size(max = 10) List<@NotNull @Valid Tender> payments) {}
     public record Paid(PaymentMethod method, BigDecimal amount, BigDecimal receivedAmount, BigDecimal changeAmount) {
         public static Paid from(Payment value) {
             return new Paid(value.getMethod(), value.getAmount(), value.getReceivedAmount(), value.getChangeAmount());

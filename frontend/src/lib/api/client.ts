@@ -1,7 +1,7 @@
 import type { ApiErrorBody, LoginResponse } from "@/types/auth";
 import { tokenStore } from "./token-store";
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080")
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "")
   .replace(/\/$/, "")
   .replace(/\/api\/v1$/, "");
 

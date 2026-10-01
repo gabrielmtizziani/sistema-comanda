@@ -9,7 +9,7 @@
   --surface-muted: #f1f3f7;
   --text: #111827;
   --text-secondary: #5f6b7a;
-  --text-muted: #7b8492;
+  --text-muted: #626c7b;
   --border: #e4e7ec;
   --border-strong: #d0d5dd;
   --success: #15803d;
@@ -95,5 +95,13 @@ a {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+@media (max-width: 700px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
   }
 }

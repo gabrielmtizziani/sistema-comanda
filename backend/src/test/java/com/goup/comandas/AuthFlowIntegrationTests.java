@@ -39,7 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.jwt.secret=test_secret_with_at_least_32_characters_123456",
         "app.jwt.access-expiration=15m",
         "app.jwt.refresh-expiration=7d",
-        "app.auth.rate-limit-attempts=5"
+        "app.auth.rate-limit-attempts=5",
+        "app.auth.api-rate-limit-requests=15"
 })
 class AuthFlowIntegrationTests {
 
@@ -164,11 +165,18 @@ class AuthFlowIntegrationTests {
                         .with(remoteAddress("10.0.0.3"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("senha-errada")))
-                .andExpect(status().isLocked())
-                .andExpect(jsonPath("$.code").value("USER_LOCKED"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_INVALID_CREDENTIALS"));
 
         User user = userRepository.findAllByEmailIgnoreCase(EMAIL).getFirst();
         assertThat(user.getLockedUntil()).isNotNull();
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(remoteAddress("10.0.0.30"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(PASSWORD)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_INVALID_CREDENTIALS"));
     }
 
     @Test
@@ -197,10 +205,40 @@ class AuthFlowIntegrationTests {
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .with(remoteAddress("10.0.0.4"))
+                        .header("X-Real-IP", "203.0.113.6")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(unknownUserBody))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.code").value("AUTH_RATE_LIMITED"));
+    }
+
+    @Test
+    void rejectsOversizedLoginFields() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .with(remoteAddress("10.0.0.5"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody("x".repeat(73))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void limitsAuthenticatedApiRequestsPerUser() throws Exception {
+        MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(remoteAddress("10.0.0.6"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loginBody(PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String token = objectMapper.readTree(login.getResponse().getContentAsString()).get("accessToken").stringValue();
+
+        for (int attempt = 0; attempt < 15; attempt++) {
+            mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("API_RATE_LIMITED"));
     }
 
     private String loginBody(String password) {

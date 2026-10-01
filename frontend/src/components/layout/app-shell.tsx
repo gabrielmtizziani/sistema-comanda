@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/auth-context";
 import type { UserRole } from "@/types/auth";
 import { Brand } from "./brand";
@@ -88,15 +88,61 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const role = user?.role;
   const [menuOpen, setMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasMenuOpen = useRef(false);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
+    if (menuOpen) closeButtonRef.current?.focus();
+    else if (wasMenuOpen.current) menuButtonRef.current?.focus();
+    wasMenuOpen.current = menuOpen;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (menuOpen && event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    const desktop = window.matchMedia("(min-width: 1025px)");
+    const onDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+    document.addEventListener("keydown", onKeyDown);
+    desktop.addEventListener("change", onDesktop);
     return () => {
       document.body.style.overflow = "";
+      document.removeEventListener("keydown", onKeyDown);
+      desktop.removeEventListener("change", onDesktop);
     };
   }, [menuOpen]);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || !role) return;
+
+    const controller = new AbortController();
+    const groups = role === "SUPER_ADMIN" ? platformNavigation : navigationGroups;
+    const routes = groups.flatMap((group) => group.items)
+      .filter((item) => !item.roles || item.roles.includes(role))
+      .map((item) => item.href);
+
+    const warmRoutes = async () => {
+      for (const href of routes) {
+        if (controller.signal.aborted) break;
+        try {
+          const response = await fetch(href, { signal: controller.signal });
+          await response.body?.cancel();
+        } catch {
+          // A navegação continua funcionando mesmo se o aquecimento falhar.
+        }
+      }
+    };
+
+    const timer = window.setTimeout(() => { void warmRoutes(); }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [role]);
 
   const pageTitle = useMemo(() => routeTitles[pathname.split("/")[1]] ?? "GoUp Comandas", [pathname]);
   const initials = user?.name
@@ -117,12 +163,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className={styles.shell}>
+      <a className={styles.skipLink} href="#main-content">Pular para conteúdo</a>
       {menuOpen && <button className={styles.backdrop} onClick={() => setMenuOpen(false)} aria-label="Fechar menu" />}
 
-      <aside className={`${styles.sidebar} ${menuOpen ? styles.sidebarOpen : ""}`} aria-label="Menu principal">
+      <aside id="primary-sidebar" className={`${styles.sidebar} ${menuOpen ? styles.sidebarOpen : ""}`} aria-label="Menu principal">
         <div className={styles.sidebarHeader}>
           <Brand inverse />
-          <button className={styles.mobileClose} onClick={() => setMenuOpen(false)} aria-label="Fechar menu">
+          <button ref={closeButtonRef} className={styles.mobileClose} onClick={() => setMenuOpen(false)} aria-label="Fechar menu">
             <X size={21} />
           </button>
         </div>
@@ -142,8 +189,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       className={`${styles.navItem} ${active ? styles.active : ""}`}
                       href={item.href}
+                      prefetch={true}
                       key={item.href}
                       onClick={() => setMenuOpen(false)}
+                      aria-current={active ? "page" : undefined}
                     >
                       <Icon size={19} strokeWidth={active ? 2.3 : 1.8} />
                       <span>{item.label}</span>
@@ -165,10 +214,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className={styles.mainColumn}>
+      <div className={styles.mainColumn} inert={menuOpen}>
         <header className={styles.header}>
           <div className={styles.headerTitle}>
-            <button className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label="Abrir menu">
+            <button ref={menuButtonRef} className={styles.menuButton} onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-expanded={menuOpen} aria-controls="primary-sidebar">
               <Menu size={22} />
             </button>
             <div>
@@ -189,7 +238,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className={styles.content}>{children}</main>
+        <main id="main-content" className={styles.content} tabIndex={-1}>{children}</main>
       </div>
     </div>
   );

@@ -146,6 +146,37 @@ class TabFlowIntegrationTests {
     }
 
     @Test
+    void reopensWaitingTabForNewItemsWithoutReleasingTable() throws Exception {
+        Fixture fixture = fixture("reabrir");
+        Fixture other = fixture("outro_reabrir");
+        String table = createTable(fixture.admin, 15);
+        String tab = openTab(fixture.attendant, null, table);
+        mvc.perform(post("/api/v1/tabs/{id}/reopen", tab).header("Authorization", fixture.attendant))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAB_NOT_WAITING_PAYMENT"));
+        mvc.perform(post("/api/v1/tabs/{id}/items", tab).header("Authorization", fixture.attendant)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"" + fixture.product.getId() + "\",\"quantity\":1}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(12.50));
+        mvc.perform(post("/api/v1/tabs/{id}/wait-payment", tab).header("Authorization", fixture.attendant))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("WAITING_PAYMENT"));
+        mvc.perform(post("/api/v1/tabs/{id}/items", tab).header("Authorization", fixture.attendant)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"" + fixture.product.getId() + "\",\"quantity\":1}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("TAB_NOT_OPEN"));
+        mvc.perform(post("/api/v1/tabs/{id}/reopen", tab).header("Authorization", other.admin))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/tabs/{id}/reopen", tab).header("Authorization", fixture.attendant))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("OPEN"))
+                .andExpect(jsonPath("$.total").value(12.50));
+        mvc.perform(get("/api/v1/tables/{id}", table).header("Authorization", fixture.admin))
+                .andExpect(jsonPath("$.status").value("OCCUPIED"));
+        mvc.perform(post("/api/v1/tabs/{id}/items", tab).header("Authorization", fixture.attendant)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"" + fixture.product.getId() + "\",\"quantity\":1}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.total").value(25.00));
+    }
+
+    @Test
     void allocatesDistinctNumbersUnderConcurrentOpens() throws Exception {
         Fixture fixture = fixture("concorrencia");
         List<Future<String>> futures = new ArrayList<>();

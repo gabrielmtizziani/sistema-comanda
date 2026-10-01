@@ -14,6 +14,7 @@ import java.util.UUID;
 
 public interface CashRegisterRepository extends JpaRepository<CashRegister, UUID> {
     Optional<CashRegister> findByTenantIdAndStatus(UUID tenantId, String status);
+    Optional<CashRegister> findByIdAndTenantIdAndStatus(UUID id, UUID tenantId, String status);
     List<CashRegister> findByTenantIdOrderByOpenedAtDesc(UUID tenantId);
     Page<CashRegister> findByTenantIdAndStatus(UUID tenantId, String status, Pageable pageable);
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -30,7 +30,7 @@ export interface ClosedSale { saleId: string; saleNumber: number; tabId: string;
 export const operationsApi = {
   customers: () => apiRequest<Customer[]>("/api/v1/customers"),
   customer: (id: string) => apiRequest<Customer>(`/api/v1/customers/${id}`),
-  createCustomer: (body: { name: string; phone: string | null; cpf: string | null; notes: string | null }) =>
+  createCustomer: (body: { name: string; phone: string | null; notes: string | null }) =>
     apiRequest<Customer>("/api/v1/customers", { method: "POST", body }),
   updateCustomer: (id: string, body: { name: string; phone: string | null; cpf: string | null; notes: string | null }) =>
     apiRequest<Customer>(`/api/v1/customers/${id}`, { method: "PUT", body }),
@@ -58,6 +58,7 @@ export const operationsApi = {
   transfer: (id: string, tableId: string | null) =>
     apiRequest<Tab>(`/api/v1/tabs/${id}/transfer-table`, { method: "POST", body: { tableId } }),
   waitPayment: (id: string) => apiRequest<Tab>(`/api/v1/tabs/${id}/wait-payment`, { method: "POST" }),
+  reopenTab: (id: string) => apiRequest<Tab>(`/api/v1/tabs/${id}/reopen`, { method: "POST" }),
   cancelTab: (id: string, reason: string) =>
     apiRequest<Tab>(`/api/v1/tabs/${id}/cancel`, { method: "POST", body: { reason } }),
   closeTab: (id: string, payments: Tender[], idempotencyKey: string) =>

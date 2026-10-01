@@ -28,7 +28,7 @@ spring:
         format_sql: false
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:${PORT:8080}}
   shutdown: graceful
   error:
     include-message: never
@@ -66,3 +66,5 @@ app:
     lock-duration: ${AUTH_LOCK_DURATION:15m}
     rate-limit-attempts: ${AUTH_RATE_LIMIT_ATTEMPTS:5}
     rate-limit-window: ${AUTH_RATE_LIMIT_WINDOW:1m}
+    source-rate-limit-requests: ${AUTH_SOURCE_RATE_LIMIT_REQUESTS:120}
+    api-rate-limit-requests: ${API_RATE_LIMIT_REQUESTS:300}

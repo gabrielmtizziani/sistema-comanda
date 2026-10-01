@@ -126,13 +126,19 @@ API: `GET/POST /api/v1/categories`, `PUT /api/v1/categories/{id}`, `PATCH /api/v
 
 Use `/clientes` para cadastrar clientes opcionais, `/mesas` para configurar mesas e `/comandas` para abrir atendimentos. Administradores configuram mesas e aplicam descontos; atendentes podem cadastrar clientes e operar itens. Uma mesa só pode ter uma comanda ativa. Itens guardam nome e preço do momento da inclusão; totais e descontos são calculados exclusivamente no backend. Cancelamentos preservam motivo e auditoria. O estoque ainda não é baixado ao adicionar itens.
 
+No cadastro de cliente, apenas o nome é obrigatório; telefone e observações são opcionais. A tela não pede CPF. Ao abrir uma comanda, pesquise o cliente por nome ou telefone para filtrar a lista, ou escolha **Sem cliente**.
+
 As APIs seguem `/api/v1/customers`, `/api/v1/tables` e `/api/v1/tabs`. Comandas permitem adicionar/editar/cancelar itens, aplicar desconto, transferir mesa, marcar como aguardando pagamento e fechar com pagamentos divididos. O fechamento exige caixa aberto por padrão, aceita `Idempotency-Key`, cria venda e pagamentos, baixa estoque e libera a mesa na mesma transação. Apenas `ADMIN` aplica descontos.
+
+Na tela da comanda, **Fechar comanda** inicia a etapa de pagamento, sem registrar a venda ainda. Se houver novo pedido, **Reabrir comanda para adicionar produtos** retorna a comanda de `WAITING_PAYMENT` para `OPEN`, preservando itens, descontos e mesa; o total é atualizado ao adicionar os novos itens. Após a confirmação da venda, a comanda não pode ser reaberta. API: `POST /api/v1/tabs/{id}/reopen`.
 
 ## Estoque, caixa e fechamento
 
 Em `/estoque`, o administrador consulta saldos e histórico, registra entradas e ajusta saldo com motivo. Produtos com controle de estoque não podem ficar negativos. A baixa por venda ocorre somente no fechamento da comanda.
 
 Em `/caixa`, abra o caixa com o valor inicial antes de fechar comandas. Suprimento e sangria são exclusivos de `ADMIN`; o fechamento registra o dinheiro contado e a diferença para o esperado. Vendas em dinheiro alteram o saldo esperado; Pix e cartão aparecem no histórico de movimentos sem aumentar o dinheiro físico.
+
+Ao fechar, confira o resumo de vendas, estornos e valor líquido por forma de pagamento. A diferença de caixa compara somente o dinheiro físico contado com o esperado; Pix e cartões devem ser conferidos nos extratos correspondentes. O mesmo resumo fica disponível no detalhe de cada caixa fechado em `/caixa` e na API `GET /api/v1/cash-register/history/{id}`. O resumo considera movimentações registradas durante aquele caixa; vendas feitas sem caixa aberto não pertencem a um fechamento de caixa.
 
 Na comanda, distribua o total entre as formas de pagamento e confirme. Em dinheiro, informe o valor recebido para calcular troco. O backend recalcula os totais e exige que os pagamentos cubram o total; somente dinheiro pode excedê-lo e o troco não aumenta o saldo do caixa. Uma repetição com a mesma chave devolve o mesmo resultado, sem duplicar venda ou movimentos. `REQUIRE_OPEN_CASH_REGISTER` é `true` por padrão.
 
@@ -232,6 +238,34 @@ Migrations atuais:
 - `APP_ALLOWED_ORIGINS`
 - `NEXT_PUBLIC_API_URL`
 - `REQUIRE_OPEN_CASH_REGISTER`
+- `AUTH_SOURCE_RATE_LIMIT_REQUESTS` e `API_RATE_LIMIT_REQUESTS`
 - `PLATFORM_ADMIN_EMAIL` e `PLATFORM_ADMIN_PASSWORD` (somente criação inicial do SUPER_ADMIN)
 
 Credenciais de demonstração existem somente no profile `dev`. Nunca use esse profile em produção.
+
+## Deploy na Railway
+
+Use **um projeto Railway com três serviços**: PostgreSQL, backend e frontend. Os dois serviços de aplicação usam o mesmo repositório GitHub, mas com Root Directory `/backend` e `/frontend`, respectivamente; cada pasta tem seu próprio `Dockerfile`. O `docker-compose.yml` é apenas para o banco local. Envie as alterações ao GitHub antes de iniciar o deploy.
+
+1. Crie o PostgreSQL na Railway. Mantenha-o na rede privada, sem domínio público.
+2. Crie o serviço do backend a partir do repositório, com Root Directory `/backend`. Defina as variáveis abaixo (substitua `Postgres` pelo nome real do serviço de banco, se diferente). Defina `PORT=8080` para que a URL privada usada pelo frontend tenha porta conhecida. Configure o healthcheck `/actuator/health`. Não crie domínio público para o backend e não use o profile `dev`.
+3. Crie o serviço do frontend a partir do mesmo repositório, com Root Directory `/frontend`. Defina `API_INTERNAL_URL=http://<nome-do-serviço-backend>.railway.internal:8080`, `PORT=3000` e healthcheck `/login`. Gere um domínio público para o frontend. **Não defina `NEXT_PUBLIC_API_URL` na Railway**: sem ela, o navegador acessa `/api/v1` na própria origem do frontend, que encaminha as chamadas ao backend pela rede privada. Isso mantém o cookie `HttpOnly; SameSite=Strict` funcional sem depender de cookies de terceiros.
+4. Teste login, atualização da página, logout, abertura de caixa e uma venda. Após criar o SUPER_ADMIN, remova `PLATFORM_ADMIN_PASSWORD` das variáveis e aplique a mudança. Configure backup do PostgreSQL antes de operar com dados reais.
+
+Variáveis do **backend** na Railway:
+
+```text
+PORT=8080
+DATABASE_URL=jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}
+DATABASE_USERNAME=${{Postgres.PGUSER}}
+DATABASE_PASSWORD=${{Postgres.PGPASSWORD}}
+JWT_SECRET=<segredo aleatório com pelo menos 32 caracteres>
+APP_ALLOWED_ORIGINS=https://<domínio-público-do-frontend>
+REFRESH_COOKIE_SECURE=true
+AUTH_SOURCE_RATE_LIMIT_REQUESTS=120
+API_RATE_LIMIT_REQUESTS=300
+PLATFORM_ADMIN_EMAIL=<e-mail inicial do super admin>
+PLATFORM_ADMIN_PASSWORD=<senha inicial com pelo menos 12 caracteres; remover após a criação>
+```
+
+O proxy não repassa `X-Real-IP` recebido do navegador e rejeita corpos maiores que 256 KiB. O backend limita tentativas por conta/origem e requisições autenticadas por usuário. Esses limites são locais a cada instância: antes de operar em escala ou com múltiplas réplicas, configure proteção na [borda/WAF da Railway](https://docs.railway.com/networking/waf) e teste os cabeçalhos efetivos no deploy. `APP_ALLOWED_ORIGINS` é necessário para acesso direto à API por outra origem; no fluxo padrão via frontend, as chamadas do navegador são da mesma origem. O `DATABASE_URL` da Railway costuma vir em formato `postgresql://`; o Spring/JDBC deste projeto precisa do formato `jdbc:postgresql://` acima. Não copie o `.env` local ou as senhas de exemplo para produção. O frontend precisa de `API_INTERNAL_URL` em tempo de execução, não no build.

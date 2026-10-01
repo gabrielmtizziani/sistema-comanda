@@ -2,6 +2,9 @@
   min-height: 100dvh;
 }
 
+.skipLink { position: fixed; z-index: 50; top: 8px; left: 8px; transform: translateY(-150%); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface); color: var(--primary-dark); font-weight: 700; }
+.skipLink:focus { transform: translateY(0); }
+
 .sidebar {
   position: fixed;
   z-index: 30;
@@ -86,7 +89,7 @@
   flex-direction: column;
   gap: 9px;
   border-top: 1px solid rgb(255 255 255 / 8%);
-  color: #716a7d;
+  color: var(--sidebar-muted);
   padding: 18px 24px 22px;
   font-size: 0.68rem;
 }
@@ -228,11 +231,13 @@
   .sidebar {
     width: 232px;
     transform: translateX(-100%);
+    visibility: hidden;
     transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .sidebarOpen {
     transform: translateX(0);
+    visibility: visible;
   }
 
   .mobileClose,

@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.validation.annotation.Validated;
 import java.util.List;
+import java.util.UUID;
 
 @Validated @RestController @RequestMapping("/api/v1/cash-register")
 public class CashRegisterController {
@@ -28,6 +29,10 @@ public class CashRegisterController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return service.history(user.tenantId(), page, size);
+    }
+    @GetMapping("/history/{id}")
+    public CashDto.Register historyDetail(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return service.historyDetail(user.tenantId(), id);
     }
     @PostMapping("/open") @ResponseStatus(HttpStatus.CREATED)
     public CashDto.Register open(@AuthenticationPrincipal AuthenticatedUser user, @Valid @RequestBody CashDto.Open request) {

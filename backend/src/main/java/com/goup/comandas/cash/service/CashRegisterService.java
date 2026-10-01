@@ -42,7 +42,13 @@ public class CashRegisterService {
     public Page<CashDto.Register> history(UUID tenantId, int page, int size) {
         return registers.findByTenantIdAndStatus(tenantId, "CLOSED",
                 PageRequest.of(page, size, Sort.by("openedAt").descending()))
-                .map(register -> CashDto.Register.from(register, List.of()));
+                .map(CashDto.Register::withoutDetails);
+    }
+    @Transactional(readOnly=true)
+    public CashDto.Register historyDetail(UUID tenantId, UUID id) {
+        CashRegister register = registers.findByIdAndTenantIdAndStatus(id, tenantId, "CLOSED")
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "CASH_REGISTER_NOT_FOUND", "Caixa fechado não encontrado."));
+        return response(tenantId, register);
     }
     @Transactional
     public CashDto.Register open(UUID tenantId, UUID userId, CashDto.Open request) {

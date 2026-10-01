@@ -36,6 +36,9 @@ public class ProductService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGINATION", "Paginação inválida.");
         }
         String term = search == null || search.isBlank() ? "" : search.trim();
+        if (term.length() > 120) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_SEARCH", "Busca muito longa.");
+        }
         return ProductPageResponse.from(products.search(tenantId, term, categoryId, active, lowStock,
                 PageRequest.of(page, size, Sort.by("name").ascending().and(Sort.by("id").ascending()))));
     }

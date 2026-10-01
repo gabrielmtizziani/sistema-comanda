@@ -75,6 +75,11 @@ public class Tab extends BaseEntity {
     }
     public void transfer(RestaurantTable table) { this.restaurantTable = table; }
     public void waitPayment() { requireEditable(); status = TabStatus.WAITING_PAYMENT; }
+    public void reopen() {
+        if (status != TabStatus.WAITING_PAYMENT)
+            throw new BusinessException(HttpStatus.CONFLICT, "TAB_NOT_WAITING_PAYMENT", "Somente comandas aguardando pagamento podem ser reabertas.");
+        status = TabStatus.OPEN;
+    }
     public void close(UUID userId) {
         if (status != TabStatus.OPEN && status != TabStatus.WAITING_PAYMENT)
             throw new BusinessException(HttpStatus.CONFLICT, "TAB_ALREADY_MODIFIED", "Comanda já encerrada ou modificada.");

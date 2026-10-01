@@ -61,6 +61,10 @@ public class TabController {
     public TabDto.Response waitPayment(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
         return service.waitPayment(user.tenantId(), id);
     }
+    @PostMapping("/{id}/reopen")
+    public TabDto.Response reopen(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+        return service.reopen(user.tenantId(), id);
+    }
     @PostMapping("/{id}/cancel") @PreAuthorize("hasRole('ADMIN')")
     public TabDto.Response cancelTab(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id,
                                      @Valid @RequestBody TabDto.Cancel request) {

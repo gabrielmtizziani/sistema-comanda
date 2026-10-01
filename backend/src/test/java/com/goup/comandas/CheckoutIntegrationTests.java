@@ -102,7 +102,28 @@ class CheckoutIntegrationTests {
         assertThat(inventoryMovements.count()).isEqualTo(1);
         mvc.perform(get("/api/v1/cash-register/current").header("Authorization",admin))
                 .andExpect(jsonPath("$.expectedAmount").value(115.00))
+                .andExpect(jsonPath("$.paymentSummary.sales").value(20.00))
+                .andExpect(jsonPath("$.paymentSummary.refunds").value(0.00))
+                .andExpect(jsonPath("$.paymentSummary.methods[0].net").value(15.00))
+                .andExpect(jsonPath("$.paymentSummary.methods[1].net").value(5.00))
                 .andExpect(jsonPath("$.movements.length()").value(3));
+        String current=mvc.perform(get("/api/v1/cash-register/current").header("Authorization",admin))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String registerId=mapper.readTree(current).get("id").stringValue();
+        mvc.perform(post("/api/v1/cash-register/close").header("Authorization",admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"countedCash\":114}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.differenceAmount").value(-1))
+                .andExpect(jsonPath("$.paymentSummary.net").value(20));
+        mvc.perform(get("/api/v1/cash-register/history/{id}",registerId).header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.paymentSummary.sales").value(20))
+                .andExpect(jsonPath("$.paymentSummary.methods[0].net").value(15))
+                .andExpect(jsonPath("$.paymentSummary.methods[1].net").value(5));
+        String otherSlug="caixa-outro-"+UUID.randomUUID().toString().substring(0,8);
+        Tenant other=tenants.save(Tenant.create("Outro",otherSlug));
+        User otherAdmin=users.save(User.create(other,"Admin","admin@"+otherSlug+".local","hash",UserRole.ADMIN));
+        mvc.perform(get("/api/v1/cash-register/history/{id}",registerId)
+                .header("Authorization","Bearer "+tokens.createAccessToken(otherAdmin)))
+                .andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/tabs/{id}",tabId).header("Authorization",admin))
                 .andExpect(jsonPath("$.status").value("CLOSED"));
     }
@@ -252,6 +273,9 @@ class CheckoutIntegrationTests {
         assertThat(products.findById(product.getId()).orElseThrow().getStockQuantity()).isEqualByComparingTo("5.000");
         mvc.perform(get("/api/v1/cash-register/current").header("Authorization",admin))
                 .andExpect(jsonPath("$.expectedAmount").value(100))
+                .andExpect(jsonPath("$.paymentSummary.methods[0].sales").value(20))
+                .andExpect(jsonPath("$.paymentSummary.methods[0].refunds").value(20))
+                .andExpect(jsonPath("$.paymentSummary.methods[0].net").value(0))
                 .andExpect(jsonPath("$.movements.length()").value(3));
         mvc.perform(get("/api/v1/inventory/movements?productId="+product.getId()).header("Authorization",admin))
                 .andExpect(jsonPath("$.totalElements").value(2));

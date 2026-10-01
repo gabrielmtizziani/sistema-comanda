@@ -16,6 +16,8 @@ public record AuthProperties(
         @Min(1) int maxFailedAttempts,
         @NotNull Duration lockDuration,
         @Min(1) int rateLimitAttempts,
-        @NotNull Duration rateLimitWindow
+        @NotNull Duration rateLimitWindow,
+        @Min(1) int sourceRateLimitRequests,
+        @Min(1) int apiRateLimitRequests
 ) {
 }

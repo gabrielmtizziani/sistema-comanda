@@ -55,6 +55,7 @@ public class SaleHistoryService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_SALE_STATUS", "Status de venda inválido.");
         DateWindow window=DateWindow.of(from,to,30);
         String query=search==null ? "" : search.trim();
+        if (query.length()>120) throw new BusinessException(HttpStatus.BAD_REQUEST,"INVALID_SEARCH","Busca muito longa.");
         long number=-1;
         if (query.matches("#?\\d{1,18}")) number=Long.parseLong(query.replace("#", ""));
         Page<Sale> result=sales.search(tenantId,window.start(),window.endExclusive(),status,query,number,method,

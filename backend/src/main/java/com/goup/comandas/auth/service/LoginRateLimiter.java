@@ -25,14 +25,29 @@ public class LoginRateLimiter {
     }
 
     public void check(String clientKey) {
+        check(clientKey, properties.rateLimitAttempts(), "AUTH_RATE_LIMITED");
+    }
+
+    public void check(String clientKey, int limit) {
+        check(clientKey, limit, "AUTH_RATE_LIMITED");
+    }
+
+    public void check(String clientKey, int limit, String code) {
         Instant now = clock.instant();
         AtomicBoolean allowed = new AtomicBoolean(true);
+
+        if (attempts.size() >= CLEANUP_THRESHOLD && !attempts.containsKey(clientKey)) {
+            attempts.entrySet().removeIf(entry -> !entry.getValue().endsAt().isAfter(now));
+            if (attempts.size() >= CLEANUP_THRESHOLD) {
+                throw rateLimited(code);
+            }
+        }
 
         attempts.compute(clientKey, (key, current) -> {
             if (current == null || !current.endsAt().isAfter(now)) {
                 return new AttemptWindow(1, now.plus(properties.rateLimitWindow()));
             }
-            if (current.count() >= properties.rateLimitAttempts()) {
+            if (current.count() >= limit) {
                 allowed.set(false);
                 return current;
             }
@@ -44,12 +59,13 @@ public class LoginRateLimiter {
         }
 
         if (!allowed.get()) {
-            throw new BusinessException(
-                    HttpStatus.TOO_MANY_REQUESTS,
-                    "AUTH_RATE_LIMITED",
-                    "Muitas tentativas de login. Tente novamente em instantes."
-            );
+            throw rateLimited(code);
         }
+    }
+
+    private BusinessException rateLimited(String code) {
+        return new BusinessException(HttpStatus.TOO_MANY_REQUESTS, code,
+                "Muitas tentativas de acesso. Tente novamente em instantes.");
     }
 
     private record AttemptWindow(int count, Instant endsAt) {

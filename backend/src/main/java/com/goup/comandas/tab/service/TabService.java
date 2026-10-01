@@ -41,6 +41,7 @@ public class TabService {
     public TabDto.PageResponse list(UUID tenantId, TabStatus status, UUID tableId, String search, int page, int size) {
         if (page < 0 || size < 1 || size > 100) throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_PAGINATION", "Paginação inválida.");
         String term = search == null ? "" : search.trim();
+        if (term.length() > 120) throw new BusinessException(HttpStatus.BAD_REQUEST, "INVALID_SEARCH", "Busca muito longa.");
         long number = parseNumber(term);
         int tableNumber = number > Integer.MAX_VALUE ? -1 : (int) number;
         return TabDto.PageResponse.from(tabs.search(tenantId, status != null, status == null ? TabStatus.OPEN : status,
@@ -136,6 +137,14 @@ public class TabService {
         if (items.findAllByTenantIdAndTab_IdOrderByCreatedAtAsc(tenantId, tabId).stream().noneMatch(i -> i.getStatus() == TabItemStatus.ACTIVE))
             throw new BusinessException(HttpStatus.CONFLICT, "TAB_EMPTY", "Adicione itens antes de aguardar pagamento.");
         tab.waitPayment();
+        tabs.saveAndFlush(tab);
+        return response(tab);
+    }
+
+    @Transactional
+    public TabDto.Response reopen(UUID tenantId, UUID tabId) {
+        Tab tab = requireForUpdate(tenantId, tabId);
+        tab.reopen();
         tabs.saveAndFlush(tab);
         return response(tab);
     }

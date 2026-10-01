@@ -61,9 +61,11 @@ public class AuthService {
 
     @Transactional(noRollbackFor = BusinessException.class)
     public AuthResult login(LoginRequest request, String ipAddress, String userAgent) {
-        rateLimiter.check("login:" + ipAddress);
+        rateLimiter.check("auth:source:" + ipAddress, authProperties.sourceRateLimitRequests());
+        String normalizedEmail = User.normalizeEmail(request.email());
+        rateLimiter.check("login:account:" + normalizedEmail + ":" + ipAddress);
         Instant now = clock.instant();
-        List<User> matches = userRepository.findAllByEmailIgnoreCase(User.normalizeEmail(request.email()));
+        List<User> matches = userRepository.findAllByEmailIgnoreCase(normalizedEmail);
 
         if (matches.size() != 1) {
             passwordEncoder.matches(request.password(), DUMMY_PASSWORD_HASH);
@@ -72,10 +74,12 @@ public class AuthService {
 
         User user = matches.getFirst();
         if (!user.isActive() || !user.getTenant().isActive()) {
+            passwordEncoder.matches(request.password(), user.getPasswordHash());
             throw invalidCredentials();
         }
         if (user.isLocked(now)) {
-            throw new BusinessException(HttpStatus.LOCKED, "USER_LOCKED", "Usuário temporariamente bloqueado.");
+            passwordEncoder.matches(request.password(), user.getPasswordHash());
+            throw invalidCredentials();
         }
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             boolean locked = user.registerFailedLogin(
@@ -85,7 +89,7 @@ public class AuthService {
             );
             userRepository.save(user);
             if (locked) {
-                throw new BusinessException(HttpStatus.LOCKED, "USER_LOCKED", "Usuário temporariamente bloqueado.");
+                throw invalidCredentials();
             }
             throw invalidCredentials();
         }
@@ -97,7 +101,7 @@ public class AuthService {
 
     @Transactional(noRollbackFor = BusinessException.class)
     public AuthResult refresh(String rawToken, String ipAddress, String userAgent) {
-        rateLimiter.check("refresh:" + ipAddress);
+        rateLimiter.check("auth:source:" + ipAddress, authProperties.sourceRateLimitRequests());
         if (rawToken == null || rawToken.isBlank()) {
             throw invalidRefreshToken();
         }

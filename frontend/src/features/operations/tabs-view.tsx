@@ -1,10 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ClipboardList, Plus, Search } from "lucide-react";
+import { ArrowRight, ClipboardList, Plus, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { money } from "@/features/catalog/catalog-api";
 import { operationsApi, statusLabel, tabNumber, type TabStatus } from "./operations-api";
 import styles from "./operations.module.css";
@@ -18,6 +18,11 @@ export function TabsView({ initialTableFilter, initialNewTableId, initialNew = f
   const [page, setPage] = useState(0);
   const [formOpen, setFormOpen] = useState(Boolean(initialNewTableId) || initialNew);
   const [customerId, setCustomerId] = useState("");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  const [activeCustomerIndex, setActiveCustomerIndex] = useState(-1);
+  const [customerError, setCustomerError] = useState("");
+  const customerListId = useId();
   const [tableId, setTableId] = useState(initialNewTableId);
   const [notes, setNotes] = useState("");
   const params = new URLSearchParams({ page: String(page), size: "20" });
@@ -26,7 +31,19 @@ export function TabsView({ initialTableFilter, initialNewTableId, initialNew = f
   if (tableFilter) params.set("tableId", tableFilter);
   const tabs = useQuery({ queryKey: ["tabs", params.toString()], queryFn: () => operationsApi.tabs(params) });
   const tables = useQuery({ queryKey: ["tables"], queryFn: operationsApi.tables });
-  const customers = useQuery({ queryKey: ["customers"], queryFn: operationsApi.customers });
+  const customers = useQuery({ queryKey: ["customers"], queryFn: operationsApi.customers, enabled: formOpen });
+  const customerTerm = customerSearch.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const phoneTerm = /^[+\d\s()-]+$/.test(customerSearch.trim()) ? customerSearch.replace(/\D/g, "") : "";
+  const filteredCustomers = customers.data?.filter((customer) => customer.active && (!customerTerm ||
+    customer.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").includes(customerTerm) ||
+    Boolean(phoneTerm && customer.phone?.replace(/\D/g, "").includes(phoneTerm)))) ?? [];
+  const chooseCustomer = (id: string, name = "") => {
+    setCustomerId(id);
+    setCustomerSearch(name);
+    setCustomerPickerOpen(false);
+    setActiveCustomerIndex(-1);
+    setCustomerError("");
+  };
   const open = useMutation({
     mutationFn: () => operationsApi.openTab({ customerId: customerId || null, tableId: tableId || null, notes: notes.trim() || null }),
     onSuccess: (tab) => { queryClient.invalidateQueries({ queryKey: ["tabs"] }); queryClient.invalidateQueries({ queryKey: ["tables"] }); router.push(`/comandas/${tab.id}`); },
@@ -34,7 +51,34 @@ export function TabsView({ initialTableFilter, initialNewTableId, initialNew = f
 
   return <div className={styles.page}>
     <header className={styles.heading}><div><h1>Comandas</h1><p>Acompanhe o atendimento e abra uma comanda em poucos passos.</p></div><button className={styles.primary} onClick={() => setFormOpen((value) => !value)}><Plus size={18} /> Nova comanda</button></header>
-    {formOpen && <form className={styles.panel} onSubmit={(event) => { event.preventDefault(); open.mutate(); }}><h2>Nova comanda</h2><div className={styles.fields}><label className={styles.field}><span>Mesa (opcional)</span><select value={tableId} onChange={(event) => setTableId(event.target.value)}><option value="">Balcão / sem mesa</option>{tables.data?.filter((table) => table.status === "FREE" || table.id === tableId).map((table) => <option key={table.id} value={table.id}>Mesa {table.number}{table.name ? ` · ${table.name}` : ""}</option>)}</select></label><label className={styles.field}><span>Cliente (opcional)</span><select value={customerId} onChange={(event) => setCustomerId(event.target.value)}><option value="">Sem cliente</option>{customers.data?.filter((customer) => customer.active).map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label><label className={`${styles.field} ${styles.full}`}><span>Observações</span><textarea rows={2} maxLength={1500} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Informações importantes para o atendimento" /></label></div>{open.isError && <p className={styles.error} role="alert">{open.error.message}</p>}<div className={styles.formActions}><button type="button" className={styles.secondary} onClick={() => setFormOpen(false)}>Cancelar</button><button className={styles.primary} disabled={open.isPending}>{open.isPending ? "Abrindo..." : "Abrir comanda"}</button></div></form>}
+    {formOpen && <form className={styles.panel} onSubmit={(event) => { event.preventDefault(); if (customerSearch.trim() && !customerId) { setCustomerError("Selecione um cliente da lista ou limpe a busca para abrir sem cliente."); setCustomerPickerOpen(true); return; } open.mutate(); }}>
+      <h2>Nova comanda</h2>
+      <div className={styles.fields}>
+        <label className={styles.field}><span>Mesa (opcional)</span><select value={tableId} onChange={(event) => setTableId(event.target.value)}><option value="">Balcão / sem mesa</option>{tables.data?.filter((table) => table.status === "FREE" || table.id === tableId).map((table) => <option key={table.id} value={table.id}>Mesa {table.number}{table.name ? ` · ${table.name}` : ""}</option>)}</select></label>
+        <div className={styles.customerPicker}>
+          <label className={styles.field} htmlFor="tab-customer"><span>Cliente (opcional)</span></label>
+          <div className={styles.customerCombo}>
+            <input id="tab-customer" role="combobox" aria-autocomplete="list" aria-expanded={customerPickerOpen} aria-controls={customerListId} aria-activedescendant={customerPickerOpen && activeCustomerIndex >= 0 ? `${customerListId}-${activeCustomerIndex}` : undefined} aria-invalid={Boolean(customerError)} aria-describedby={customerError ? `${customerListId}-error` : undefined} value={customerSearch} onFocus={(event) => { setCustomerPickerOpen(true); event.currentTarget.select(); }} onChange={(event) => { setCustomerSearch(event.target.value); setCustomerId(""); setCustomerError(""); setCustomerPickerOpen(true); setActiveCustomerIndex(-1); }} onBlur={() => setCustomerPickerOpen(false)} onKeyDown={(event) => {
+              if (event.key === "Escape") { event.preventDefault(); setCustomerPickerOpen(false); setActiveCustomerIndex(-1); return; }
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setCustomerPickerOpen(true); setActiveCustomerIndex((index) => event.key === "ArrowDown" ? (index + 1) % (filteredCustomers.length + 1) : (index <= 0 ? filteredCustomers.length : index - 1)); return; }
+              if (event.key === "Enter" && customerPickerOpen && activeCustomerIndex >= 0) { event.preventDefault(); const selected = filteredCustomers[activeCustomerIndex]; chooseCustomer(selected?.id ?? "", selected?.name ?? ""); }
+            }} placeholder="Buscar por nome ou telefone" autoComplete="off" />
+            {customerId && <button type="button" className={styles.customerClear} aria-label="Remover cliente" onPointerDown={(event) => event.preventDefault()} onClick={() => chooseCustomer("")}><X size={16} /></button>}
+            {customerPickerOpen && <div id={customerListId} role="listbox" aria-label="Clientes" className={styles.customerOptions}>
+              {filteredCustomers.map((customer, index) => <button key={customer.id} id={`${customerListId}-${index}`} type="button" role="option" aria-selected={customer.id === customerId} className={index === activeCustomerIndex ? styles.customerOptionActive : ""} onPointerDown={(event) => { event.preventDefault(); chooseCustomer(customer.id, customer.name); }} onClick={() => chooseCustomer(customer.id, customer.name)}>{customer.name}{customer.phone && <small>{customer.phone}</small>}</button>)}
+              {customerTerm && filteredCustomers.length === 0 && <p className={styles.customerNoResults}>Nenhum cliente encontrado.</p>}
+              <button id={`${customerListId}-${filteredCustomers.length}`} type="button" role="option" aria-selected={!customerId && !customerSearch.trim()} className={activeCustomerIndex === filteredCustomers.length ? styles.customerOptionActive : ""} onPointerDown={(event) => { event.preventDefault(); chooseCustomer(""); }} onClick={() => chooseCustomer("")}>Sem cliente</button>
+            </div>}
+          </div>
+          {customers.isLoading && <small className={styles.customerHint}>Carregando clientes...</small>}
+          {customers.isError && <small className={styles.customerHint}>Não foi possível carregar os clientes. <button type="button" onClick={() => customers.refetch()}>Tentar novamente</button></small>}
+          {customerError && <small id={`${customerListId}-error`} className={styles.customerError} role="alert">{customerError}</small>}
+        </div>
+        <label className={`${styles.field} ${styles.full}`}><span>Observações</span><textarea rows={2} maxLength={1500} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Informações importantes para o atendimento" /></label>
+      </div>
+      {open.isError && <p className={styles.error} role="alert">{open.error.message}</p>}
+      <div className={styles.formActions}><button type="button" className={styles.secondary} onClick={() => setFormOpen(false)}>Cancelar</button><button className={styles.primary} disabled={open.isPending}>{open.isPending ? "Abrindo..." : "Abrir comanda"}</button></div>
+    </form>}
     <div className={styles.toolbar}><label className={styles.search}><Search size={18} /><span className={styles.srOnly}>Buscar comanda</span><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }} placeholder="Cliente, mesa ou número" /></label><label className={styles.field}><span>Status</span><select value={status} onChange={(event) => { setStatus(event.target.value as TabStatus | "ALL"); setPage(0); }}><option value="OPEN">Abertas</option><option value="WAITING_PAYMENT">Aguardando pagamento</option><option value="CLOSED">Fechadas</option><option value="CANCELLED">Canceladas</option><option value="ALL">Todas</option></select></label><label className={styles.field}><span>Mesa</span><select value={tableFilter} onChange={(event) => { setTableFilter(event.target.value); setPage(0); }}><option value="">Todas</option>{tables.data?.map((table) => <option key={table.id} value={table.id}>Mesa {table.number}</option>)}</select></label></div>
     {tabs.isLoading && <p className={styles.feedback}>Carregando comandas...</p>}
     {tabs.isError && <div className={styles.empty}><h2>Falha ao carregar comandas</h2><p>{tabs.error.message}</p><button className={styles.secondary} onClick={() => tabs.refetch()}>Tentar novamente</button></div>}
