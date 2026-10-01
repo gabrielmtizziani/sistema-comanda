@@ -107,6 +107,35 @@ class CheckoutIntegrationTests {
                 .andExpect(jsonPath("$.status").value("CLOSED"));
     }
 
+    @Test void settingsAreAdminOnlyAndCanAllowCheckoutWithoutOpenCash() throws Exception {
+        mvc.perform(get("/api/v1/settings").header("Authorization", attendant))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Checkout"))
+                .andExpect(jsonPath("$.printWidthMm").value(80))
+                .andExpect(jsonPath("$.requireOpenCash").value(true));
+        String body = "{\"name\":\"Checkout Novo\",\"tradeName\":\"Balcão Central\",\"printWidthMm\":58,\"requireOpenCash\":false}";
+        mvc.perform(put("/api/v1/settings").header("Authorization", attendant)
+                .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/settings").header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.printWidthMm").value(58))
+                .andExpect(jsonPath("$.requireOpenCash").value(false));
+        mvc.perform(get("/api/v1/settings").header("Authorization", attendant))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Checkout Novo"));
+        Tenant otherTenant = tenants.save(Tenant.create("Outro", "outro-" + UUID.randomUUID().toString().substring(0, 8)));
+        User otherAdmin = users.save(User.create(otherTenant, "Admin Outro", "outro@" + otherTenant.getSlug() + ".local", "hash", UserRole.ADMIN));
+        mvc.perform(get("/api/v1/settings").header("Authorization", "Bearer " + tokens.createAccessToken(otherAdmin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Outro"))
+                .andExpect(jsonPath("$.printWidthMm").value(80));
+        mvc.perform(post("/api/v1/tabs/{id}/close", tabId).header("Authorization", attendant)
+                .header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"payments\":[{\"method\":\"CASH\",\"amount\":20}]}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CASH_REGISTER_NOT_OPEN"));
+        mvc.perform(post("/api/v1/tabs/{id}/close", tabId).header("Authorization", attendant)
+                .header("Idempotency-Key", UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"payments\":[{\"method\":\"PIX\",\"amount\":20}]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(20));
+    }
+
     @Test void rollsBackWhenStockOrPaymentsAreInsufficient() throws Exception {
         mvc.perform(post("/api/v1/tabs/{id}/close",tabId).header("Authorization",attendant)
                 .header("Idempotency-Key",UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)

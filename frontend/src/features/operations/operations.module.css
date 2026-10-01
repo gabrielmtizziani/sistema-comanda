@@ -81,6 +81,7 @@
 .composer .fields { margin-top: 0; }
 .composer .primary { justify-self: end; }
 .tabSummary { position: sticky; top: 20px; display: grid; gap: 20px; }
+.printActions { display: flex; flex-wrap: wrap; gap: 9px; }
 .itemList { display: grid; }
 .itemRow { display: grid; gap: 5px; padding: 14px 0; border-bottom: 1px solid var(--border); }
 .itemRow:first-child { padding-top: 0; }

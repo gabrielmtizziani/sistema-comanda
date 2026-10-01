@@ -17,6 +17,7 @@ import com.goup.comandas.tab.repository.TabItemRepository;
 import com.goup.comandas.tab.repository.TabRepository;
 import com.goup.comandas.table.entity.TableStatus;
 import com.goup.comandas.table.service.RestaurantTableService;
+import com.goup.comandas.tenant.repository.TenantRepository;
 import com.goup.comandas.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -50,17 +51,19 @@ public class SaleService {
     private final UserRepository users;
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final TenantRepository tenants;
     private final boolean requireOpenCash;
 
     public SaleService(TabRepository tabs, TabItemRepository tabItems, ProductRepository products,
                        SaleRepository sales, SaleItemRepository saleItems, PaymentRepository payments,
                        InventoryService inventory, CashRegisterService cash, RestaurantTableService tables,
                        AuditService audit, UserRepository users, JdbcTemplate jdbc, ObjectMapper mapper,
+                       TenantRepository tenants,
                        @Value("${app.cash.require-open:true}") boolean requireOpenCash) {
         this.tabs=tabs; this.tabItems=tabItems; this.products=products; this.sales=sales;
         this.saleItems=saleItems; this.payments=payments; this.inventory=inventory;
         this.cash=cash; this.tables=tables; this.audit=audit; this.users=users; this.jdbc=jdbc;
-        this.mapper=mapper; this.requireOpenCash=requireOpenCash;
+        this.mapper=mapper; this.tenants=tenants; this.requireOpenCash=requireOpenCash;
     }
 
     @Transactional
@@ -94,7 +97,12 @@ public class SaleService {
         if (active.isEmpty()) throw new BusinessException(HttpStatus.CONFLICT, "TAB_EMPTY", "Adicione itens antes de fechar a comanda.");
         tab.recalculate(active.stream().map(TabItem::getSubtotal).reduce(BigDecimal.ZERO, BigDecimal::add));
         List<ValidatedTender> tenders = validatePayments(tab.getTotal(), request.payments());
-        CashRegister register = requireOpenCash ? cash.requireOpen(tenantId) : cash.current(tenantId) == null ? null : cash.requireOpen(tenantId);
+        boolean cashRequired = tenants.findById(tenantId).orElseThrow().isRequireOpenCash(requireOpenCash);
+        CashRegister register = cashRequired ? cash.requireOpen(tenantId) : cash.current(tenantId) == null ? null : cash.requireOpen(tenantId);
+        if (register == null && tenders.stream().anyMatch(tender -> tender.method() == PaymentMethod.CASH)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "CASH_REGISTER_NOT_OPEN",
+                    "Abra o caixa antes de receber um pagamento em dinheiro.");
+        }
 
         Map<UUID, BigDecimal> requiredStock = active.stream().collect(Collectors.toMap(TabItem::getProductId,
                 TabItem::getQuantity, BigDecimal::add));

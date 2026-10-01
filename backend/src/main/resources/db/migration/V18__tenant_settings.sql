@@ -1,0 +1,9 @@
+ALTER TABLE tenants ADD COLUMN trade_name VARCHAR(120);
+ALTER TABLE tenants ADD COLUMN tax_id VARCHAR(18);
+ALTER TABLE tenants ADD COLUMN phone VARCHAR(25);
+ALTER TABLE tenants ADD COLUMN whatsapp VARCHAR(25);
+ALTER TABLE tenants ADD COLUMN address VARCHAR(500);
+ALTER TABLE tenants ADD COLUMN logo_url VARCHAR(500);
+ALTER TABLE tenants ADD COLUMN print_width_mm INTEGER NOT NULL DEFAULT 80;
+ALTER TABLE tenants ADD COLUMN require_open_cash BOOLEAN;
+ALTER TABLE tenants ADD CONSTRAINT ck_tenants_print_width CHECK (print_width_mm IN (58, 80));

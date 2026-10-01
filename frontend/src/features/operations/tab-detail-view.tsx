@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Minus, Plus, Search, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Minus, Plus, Printer, Search, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/features/auth/auth-context";
@@ -113,6 +113,7 @@ export function TabDetailView({ id }: { id: string }) {
         </div>)}</div> : <div className={styles.itemEmpty}>Nenhum item adicionado.</div>}
         {cancelledItems.length > 0 && <details className={styles.history}><summary>{cancelledItems.length} item(ns) cancelado(s)</summary>{cancelledItems.map((item) => <p key={item.id}>{item.productNameSnapshot} · {item.cancelReason}</p>)}</details>}
         <div className={styles.totals}><div><span>Subtotal</span><strong>{money(current.subtotal)}</strong></div><div><span>Desconto</span><strong>− {money(current.discountAmount)}</strong></div><div className={styles.totalLine}><span>Total</span><strong>{money(current.total)}</strong></div></div>
+        {activeItems.length > 0 && current.status !== "CANCELLED" && <div className={styles.printActions}><Link className={styles.secondary} href={`/comandas/${id}/print?mode=order`} target="_blank" rel="noopener noreferrer"><Printer size={16} /> Imprimir comanda</Link><Link className={styles.secondary} href={`/comandas/${id}/print?mode=partial`} target="_blank" rel="noopener noreferrer"><Printer size={16} /> Imprimir parcial</Link></div>}
         {editable && <div className={styles.tabCommands}>
           {user?.role === "ADMIN" && <button className={styles.secondary} onClick={() => { setDiscountOpen((value) => !value); setDiscountType(current.discountType ?? "FIXED"); setDiscountValue(String(current.discountValue ?? "")); setDiscountReason(current.discountReason ?? ""); }}>Desconto</button>}
           <button className={styles.secondary} onClick={() => { setTransferOpen((value) => !value); setDestination(current.tableId ?? ""); }}>Transferir mesa</button>

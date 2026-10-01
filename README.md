@@ -160,6 +160,14 @@ Entre pelo login normal com esse e-mail. O SUPER_ADMIN será enviado para `/plat
 
 APIs: `GET/POST /api/v1/platform/tenants`, `GET /api/v1/platform/tenants/{id}`, `PATCH /api/v1/platform/tenants/{id}/status` e `PATCH /api/v1/platform/tenants/{id}/admins/{adminId}/password`. Planos, assinaturas e cobrança ainda não estão implementados.
 
+## Configurações e impressão
+
+Em `/configuracoes`, o ADMIN edita nome, nome fantasia, CNPJ opcional, contatos, endereço, URL da logo, largura da bobina (58 ou 80 mm) e a exigência de caixa aberto. A API `GET /api/v1/settings` permite que usuários do estabelecimento leiam esses dados para imprimir; `PUT /api/v1/settings` é exclusivo de ADMIN e audita a alteração. Descontos continuam exclusivos de ADMIN, mesas são opcionais e o controle de estoque é definido por produto.
+
+Se a exigência de caixa for desativada, uma venda por Pix ou cartão pode ser fechada sem caixa aberto. Pagamento em dinheiro sempre exige caixa aberto para manter a movimentação financeira registrada.
+
+Na comanda, use **Imprimir comanda** ou **Imprimir parcial** (pré-conta). Após a venda, use **Imprimir comprovante**. As rotas `/comandas/{id}/print` e `/vendas/{id}/print` exibem somente o documento, sem menu, e usam a largura configurada. Configure a mesma bobina no driver da impressora; os documentos são operacionais e não fiscais.
+
 ## Frontend
 
 ```bash
@@ -211,6 +219,7 @@ Migrations atuais:
 - `V15__sale_context_snapshots.sql`: preserva número da comanda, cliente, mesa e responsável na venda.
 - `V16__staff_pagination_index.sql`: índices de paginação para funcionários e caixas, e unicidade global de e-mail para evitar login ambíguo.
 - `V17__super_admin_role.sql`: papel SUPER_ADMIN e versão de sessão para invalidar tokens após bloqueios ou troca de credenciais.
+- `V18__tenant_settings.sql`: dados do estabelecimento, bobina de impressão e exigência de caixa por estabelecimento.
 
 ## Variáveis principais
 

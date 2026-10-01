@@ -27,7 +27,7 @@ export function SaleDetailView({ id }: { id: string }) {
   const data=sale.data;
   const change=data.payments.reduce((sum,payment)=>sum+payment.changeAmount,0);
   return <div className={own.detailPage}>
-    <div className={own.actionBar}><Link className={styles.back} href={user?.role==="ADMIN"?"/vendas":`/comandas/${data.tabId}`}><ArrowLeft size={17} /> {user?.role==="ADMIN"?"Todas as vendas":"Voltar à comanda"}</Link><button className={styles.secondary} onClick={()=>window.print()}><Printer size={18} /> Imprimir comprovante</button></div>
+    <div className={own.actionBar}><Link className={styles.back} href={user?.role==="ADMIN"?"/vendas":`/comandas/${data.tabId}`}><ArrowLeft size={17} /> {user?.role==="ADMIN"?"Todas as vendas":"Voltar à comanda"}</Link><Link className={styles.secondary} href={`/vendas/${id}/print`} target="_blank" rel="noopener noreferrer"><Printer size={18} /> Imprimir comprovante</Link></div>
     <article className={own.receipt} data-receipt>
       <header className={own.receiptHeader}><div><span className={own.brand}>GoUp Comandas</span><p>Comprovante operacional · não fiscal</p></div><div className={own.receiptNumber}><span>Venda</span><h1>{saleNumber(data.number)}</h1><time dateTime={data.createdAt}>{new Date(data.createdAt).toLocaleString("pt-BR")}</time></div></header>
       {data.status==="CANCELLED" && <div className={own.cancelledBanner}><strong>Venda cancelada</strong><span>{data.cancelReason} · {data.cancelledAt&&new Date(data.cancelledAt).toLocaleString("pt-BR")}</span></div>}

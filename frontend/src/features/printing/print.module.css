@@ -1,0 +1,33 @@
+.page { display: grid; justify-items: center; gap: 24px; min-height: 100vh; padding: 32px 16px; background: var(--background); }
+.toolbar { display: flex; justify-content: space-between; width: min(100%, 420px); gap: 12px; }
+.toolbar a,.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 15px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff; color: var(--text); font-weight: 650; cursor: pointer; }
+.toolbar button { border-color: var(--primary); background: var(--primary); color: #fff; }
+.toolbar a:hover { background: var(--surface-muted); }
+.toolbar button:hover { background: var(--primary-dark); }
+.ticket { align-self: start; display: grid; gap: 14px; padding: 5mm; background: #fff; box-shadow: var(--shadow-md); color: #111; font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.paper58 { width: 58mm; }
+.paper80 { width: 80mm; }
+.header { display: grid; justify-items: center; gap: 3px; text-align: center; }
+.business { font-size: 14px; }
+.logo { max-width: 26mm; max-height: 18mm; object-fit: contain; }
+.header h1 { margin-top: 5px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.header time { font-variant-numeric: tabular-nums; }
+.dashed { width: 100%; margin: 7px 0 3px; border-top: 1px dashed #555; }
+.items { display: grid; border-top: 1px dashed #555; border-bottom: 1px dashed #555; }
+.item { display: grid; gap: 2px; padding: 7px 0; }
+.item + .item { border-top: 1px dotted #aaa; }
+.item > div,.totals > div,.payments > div { display: flex; justify-content: space-between; gap: 8px; }
+.item > div strong:first-child { min-width: 0; font-weight: 600; }
+.item > div strong:last-child,.totals strong,.payments strong { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item small { color: #444; }
+.totals,.payments { display: grid; gap: 5px; }
+.grandTotal { padding-top: 7px; border-top: 1px dashed #555; font-size: 13px; }
+.payments { padding-top: 7px; border-top: 1px dashed #555; }
+.payments h2 { margin-bottom: 3px; font-size: 11px; text-transform: uppercase; }
+.cancelled { padding: 7px; border: 2px solid #111; text-align: center; font-weight: 700; }
+.footer { padding-top: 7px; border-top: 1px dashed #555; color: #444; text-align: center; font-size: 9px; }
+.state { display: grid; justify-content: center; gap: 12px; padding: 48px 24px; color: var(--text-secondary); text-align: center; }
+.state h1 { color: var(--text); font-size: 1.1rem; }
+.state a { color: var(--primary); text-decoration: underline; }
+@page { margin: 0; }
+@media print { .page { display: block; min-height: 0; padding: 0; background: #fff; } .toolbar { display: none; } .ticket { margin: 0; padding: 3mm; box-shadow: none; break-after: avoid; } }
