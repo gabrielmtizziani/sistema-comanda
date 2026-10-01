@@ -226,6 +226,23 @@ Migrations atuais:
 - `V16__staff_pagination_index.sql`: índices de paginação para funcionários e caixas, e unicidade global de e-mail para evitar login ambíguo.
 - `V17__super_admin_role.sql`: papel SUPER_ADMIN e versão de sessão para invalidar tokens após bloqueios ou troca de credenciais.
 - `V18__tenant_settings.sql`: dados do estabelecimento, bobina de impressão e exigência de caixa por estabelecimento.
+- `V19__unique_product_customer_names.sql`: exige nomes únicos de categorias, produtos e clientes por estabelecimento, ignorando maiúsculas, minúsculas e espaços nas pontas.
+
+Antes de publicar a V19 em uma base com dados, verifique nomes já repetidos em `products` e `customers`:
+
+```sql
+SELECT tenant_id, LOWER(BTRIM(name)) AS name, COUNT(*)
+FROM products
+GROUP BY tenant_id, LOWER(BTRIM(name))
+HAVING COUNT(*) > 1;
+
+SELECT tenant_id, LOWER(BTRIM(name)) AS name, COUNT(*)
+FROM customers
+GROUP BY tenant_id, LOWER(BTRIM(name))
+HAVING COUNT(*) > 1;
+```
+
+Se houver resultados, ajuste os nomes repetidos antes do deploy; o índice único não pode ser criado enquanto essas duplicatas existirem.
 
 ## Variáveis principais
 

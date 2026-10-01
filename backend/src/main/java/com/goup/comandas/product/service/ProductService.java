@@ -49,6 +49,7 @@ public class ProductService {
     @Transactional
     public ProductResponse create(UUID tenantId, UUID userId, ProductCreateRequest request) {
         Category category = requireActiveCategory(tenantId, request.categoryId());
+        checkName(tenantId, request.name(), null);
         checkSku(tenantId, request.sku(), null);
         BigDecimal initial = request.initialStock() == null ? BigDecimal.ZERO : request.initialStock();
         if (!request.trackStock() && initial.signum() > 0) {
@@ -70,10 +71,11 @@ public class ProductService {
         Product product = require(tenantId, id);
         Category category = product.getCategory().getId().equals(request.categoryId())
                 ? product.getCategory() : requireActiveCategory(tenantId, request.categoryId());
+        checkName(tenantId, request.name(), id);
         checkSku(tenantId, request.sku(), id);
         product.update(category, request.name(), request.description(), request.sku(), request.salePrice(),
                 request.costPrice(), request.unit(), request.trackStock(), request.minimumStock());
-        return ProductResponse.from(products.save(product));
+        return ProductResponse.from(products.saveAndFlush(product));
     }
 
     @Transactional
@@ -102,5 +104,12 @@ public class ProductService {
         boolean exists = id == null ? products.existsByTenantIdAndSkuIgnoreCase(tenantId, sku.trim())
                 : products.existsByTenantIdAndSkuIgnoreCaseAndIdNot(tenantId, sku.trim(), id);
         if (exists) throw new BusinessException(HttpStatus.CONFLICT, "SKU_EXISTS", "SKU já cadastrado neste estabelecimento.");
+    }
+
+    private void checkName(UUID tenantId, String name, UUID id) {
+        String normalizedName = name.trim();
+        boolean exists = id == null ? products.existsByTenantIdAndNameIgnoreCase(tenantId, normalizedName)
+                : products.existsByTenantIdAndNameIgnoreCaseAndIdNot(tenantId, normalizedName, id);
+        if (exists) throw new BusinessException(HttpStatus.CONFLICT, "PRODUCT_NAME_EXISTS", "Já existe um produto com esse nome.");
     }
 }
