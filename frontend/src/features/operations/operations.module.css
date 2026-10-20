@@ -26,12 +26,23 @@
 .customerOptions { position: absolute; z-index: 10; top: calc(100% + 4px); right: 0; left: 0; max-height: 244px; overflow-y: auto; padding: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff; box-shadow: 0 8px 20px rgb(16 24 40 / 12%); }
 .customerOptions button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 10px; border-radius: var(--radius-sm); background: #fff; color: var(--text); text-align: left; cursor: pointer; }
 .customerOptions button:hover, .customerOptions .customerOptionActive { background: var(--primary-subtle); color: var(--primary-dark); }
+.customerOptions .customerCreateOption { justify-content: flex-start; border-top: 1px solid var(--border); color: var(--primary-dark); font-weight: 700; }
 .customerOptions button:last-child { border-top: 1px solid var(--border); border-radius: 0; color: var(--text-secondary); }
 .customerOptions small { color: var(--text-secondary); white-space: nowrap; }
 .customerNoResults { padding: 10px; color: var(--text-secondary); }
 .customerHint { color: var(--text-secondary); line-height: 1.4; }
 .customerHint button { padding: 0; background: none; color: var(--primary); font-weight: 700; cursor: pointer; }
 .customerError { color: var(--danger); line-height: 1.4; }
+.customerDialog { width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; color: var(--text); box-shadow: 0 24px 64px rgb(16 24 40 / 24%); }
+.customerDialog::backdrop { background: rgb(16 24 40 / 55%); }
+.customerDialogHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.customerDialogHeader h2 { font-size: 1.25rem; line-height: 1.25; }
+.customerDialogHeader p { margin-top: 6px; color: var(--text-secondary); line-height: 1.45; }
+.customerDialogClose { flex: 0 0 44px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); cursor: pointer; }
+.customerDialogClose:hover { background: var(--surface-muted); color: var(--text); }
+.customerDialogClose:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.customerDialogFields { display: grid; gap: 16px; margin-top: 22px; }
+.customerDialog .error { margin-top: 16px; }
 .full { grid-column: 1 / -1; }
 .formActions, .inlineActions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 20px; }
 .inlineActions button:not(.primary) { min-height: 44px; padding: 0 10px; background: none; color: var(--primary); font-weight: 650; cursor: pointer; }
@@ -76,6 +87,8 @@
 .tabRow:hover { background: var(--primary-subtle); }
 .tabRow strong { display: block; }
 .tabRow small { display: block; margin-top: 5px; color: var(--text-secondary); }
+.tabIdentity { min-width: 0; }
+.tabIdentity strong, .tabIdentity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tabTime { color: var(--text-secondary); font-size: .84rem; }
 .amount { text-align: right; font-variant-numeric: tabular-nums; }
 .pagination { color: var(--text-secondary); font-size: .86rem; }
