@@ -12,3 +12,8 @@ frontend/node_modules/
 
 .DS_Store
 Thumbs.db
+
+# ferramentas locais
+CLAUDE.md
+AGENTS.md
+.impeccable/
